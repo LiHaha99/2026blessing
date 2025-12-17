@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026致中学生的专属祝福</title>
+    <style>
+        /* 全局样式：适配移动端，黑色背景+烟花氛围 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", "PingFang SC", sans-serif;
+        }
+        body {
+            background: #0a0a1a;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        /* 烟花画布铺满屏幕 */
+        #fireworks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        /* 祝福气泡样式：随机位置、渐入动画 */
+        .blessing-bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 15px 20px;
+            box-shadow: 0 8px 20px rgba(0, 255, 255, 0.3);
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.5s ease;
+            z-index: 2;
+            max-width: 220px;
+        }
+        /* 气泡渐入显示 */
+        .blessing-bubble.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+        /* 祝福文字样式 */
+        .blessing-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #333;
+            text-align: center;
+        }
+        /* 气泡尾巴（改用真实span元素，替代伪元素） */
+        .bubble-tail {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+        }
+    </style>
+</head>
+<body>
+    <!-- 烟花画布 -->
+    <canvas id="fireworks"></canvas>
+    <!-- 祝福容器（JS动态生成气泡） -->
+    <div id="blessing-container"></div>
+
+    <script>
+        // 1. 50条不重复祝福文案
+        const blessings = [
+            "✨ 学业 ✨<br>2026，愿你的错题本越翻越薄，每道难题都能迎刃而解！",
+            "😊 心情 ✨<br>2026，愿焦虑绕着你走，快乐追着你跑，每天都笑意盈盈！",
+            "🌿 生活 ✨<br>2026，愿三餐温暖，睡眠充足，琐碎日常皆有小美好！",
+            "💪 成长 ✨<br>2026，愿你勇敢直面挑战，每一次跌倒都能更快站起！",
+            "📖 学习 ✨<br>2026，愿课堂专注，笔记清晰，知识点一点就通！",
+            "🌟 心态 ✨<br>2026，愿你看淡得失，保持热爱，凡事尽力就无憾！",
+            "👫 友情 ✨<br>2026，愿挚友常伴，烦恼有人听，快乐有人分享！",
+            "👨‍👩‍👧‍👦 亲情 ✨<br>2026，愿和家人少些争吵，多些理解，温暖常伴左右！",
+            "🏃 活力 ✨<br>2026，愿你精力满满，跑操不气喘，体育课超有状态！",
+            "✍️ 书写 ✨<br>2026，愿你的字迹工整又好看，阅卷老师多给几分！",
+            "🎯 目标 ✨<br>2026，愿你明确方向，步步靠近理想的学校和成绩！",
+            "☕ 放松 ✨<br>2026，愿你学会劳逸结合，偶尔摸鱼也不慌不忙！",
+            "🎨 兴趣 ✨<br>2026，愿你能坚持喜欢的事，画画/打球/弹琴都超棒！",
+            "📝 考试 ✨<br>2026，愿你逢考必过，会的全对，蒙的全对！",
+            "🌞 状态 ✨<br>2026，愿你每天睡醒元气满满，不犯困不emo！",
+            "📚 阅读 ✨<br>2026，愿你读万卷书，笔下有文采，眼界更开阔！",
+            "🤝 相处 ✨<br>2026，愿你和老师同学相处融洽，校园生活超舒心！",
+            "🚀 进步 ✨<br>2026，愿你每天都比昨天好一点，小进步汇成大成长！",
+            "💛 自愈 ✨<br>2026，愿你能快速调整情绪，不被坏心情困住太久！",
+            "🍀 好运 ✨<br>2026，愿好运附体，丢的橡皮能找回，忘带的笔有人借！",
+            "⏰ 时间 ✨<br>2026，愿你把握时光，不拖延不浪费，每分每秒都有用！",
+            "🎵 治愈 ✨<br>2026，愿喜欢的歌常伴耳边，难过时能被旋律治愈！",
+            "🧠 思维 ✨<br>2026，愿你逻辑清晰，脑洞大开，解题思路超灵活！",
+            "🍱 食堂 ✨<br>2026，愿食堂的饭菜合你口味，排队永远不用等太久！",
+            "🌙 夜晚 ✨<br>2026，愿你晚自习效率拉满，回家路上有温柔晚风！",
+            "💡 灵感 ✨<br>2026，愿你写作文有灵感，解数学有思路，处处有灵光！",
+            "🧘 平静 ✨<br>2026，愿你遇事不慌，心态稳如泰山，从容面对一切！",
+            "🏆 荣誉 ✨<br>2026，愿你努力有回报，奖状拿到手软，成就感满满！",
+            "🌱 自律 ✨<br>2026，愿你管住自己，早睡早起，学习计划不半途而废！",
+            "🌈 惊喜 ✨<br>2026，愿生活藏满小惊喜，比如突然的表扬、意外的小礼物！",
+            "🗣️ 表达 ✨<br>2026，愿你敢举手发言，敢说出想法，自信又大方！",
+            "💤 休息 ✨<br>2026，愿你熬夜少一点，黑眼圈淡一点，精力多一点！",
+            "🎒 校园 ✨<br>2026，愿你的校园生活有趣有料，回忆全是甜的！",
+            "📱 自律 ✨<br>2026，愿你能放下手机，专注当下，学习效率翻倍！",
+            "❤️ 温暖 ✨<br>2026，愿你被善意包围，也能温柔对待身边的人！",
+            "⚡ 效率 ✨<br>2026，愿你写作业不磨蹭，背书不费劲，效率一路飙升！",
+            "🌬️ 轻松 ✨<br>2026，愿学业压力少一点，快乐多一点，青春不被辜负！",
+            "🎓 未来 ✨<br>2026，愿你朝着梦想前进，每一步都算数，未来皆可期！",
+            "👀 眼界 ✨<br>2026，愿你走出课本，看见更广阔的世界，心怀山海！",
+            "🧩 坚持 ✨<br>2026，愿你坚持的事都有结果，努力的路都有回响！",
+            "🍬 甜份 ✨<br>2026，愿你的生活甜度超标，烦恼全是小插曲！",
+            "🌀 适应 ✨<br>2026，愿你快速适应新知识点、新环境，不慌不忙！",
+            "🌟 闪光 ✨<br>2026，愿你不必完美，但要独特，做自己的光！",
+            "📈 提升 ✨<br>2026，愿你的排名稳步上升，能力悄悄拔尖！",
+            "🎨 审美 ✨<br>2026，愿你发现生活中的美，校服也能穿得有朝气！",
+            "🤔 思考 ✨<br>2026，愿你多问为什么，不盲从，拥有独立的思维！",
+            "💞 珍惜 ✨<br>2026，愿你珍惜青春时光，不留遗憾，不负韶华！",
+            "🌻 向阳 ✨<br>2026，愿你像向日葵，永远朝着阳光，积极又向上！",
+            "🎯 精准 ✨<br>2026，愿你复习精准踩考点，答题精准踩得分点！"
+        ];
+
+        // 2. 烟花特效核心代码
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        let particles = [];
+
+        // 适配窗口大小
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        // 粒子类
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.speed = {
+                    x: (Math.random() - 0.5) * 8,
+                    y: (Math.random() - 0.5) * 8
+                };
+                this.radius = Math.random() * 3 + 1;
+                this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.01 + 0.005;
+            }
+            update() {
+                this.x += this.speed.x;
+                this.y += this.speed.y;
+                this.alpha -= this.decay;
+                this.speed.y += 0.1; // 重力效果
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 创建烟花
+        function createFirework() {
+            const x = Math.random() * width;
+            const y = Math.random() * height;
+            const particleCount = 80;
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle(x, y));
+            }
+        }
+
+        // 烟花动画循环
+        function animateFireworks() {
+            ctx.fillStyle = 'rgba(10, 10, 26, 0.1)';
+            ctx.fillRect(0, 0, width, height);
+            
+            particles = particles.filter(particle => particle.alpha > 0);
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            
+            requestAnimationFrame(animateFireworks);
+        }
+
+        // 页面加载立即启动烟花+第一条祝福
+        createFirework(); // 立即生成第一波烟花
+        animateFireworks();
+        setInterval(createFirework, 1500); // 后续每隔1.5秒生成烟花
+
+        // 3. 动态生成祝福气泡（页面加载立即开始，0.8秒新增1条）
+        const container = document.getElementById('blessing-container');
+        let index = 0; // 当前要显示的祝福索引
+
+        // 生成随机位置（避免气泡超出屏幕）
+        function getRandomPosition() {
+            const bubbleWidth = 220;
+            const bubbleHeight = 100;
+            const maxX = width - bubbleWidth - 20;
+            const maxY = height - bubbleHeight - 20;
+            return {
+                x: Math.random() * maxX + 10, // 左右留10px边距
+                y: Math.random() * maxY + 10  // 上下留10px边距
+            };
+        }
+
+        // 生成随机气泡尾巴位置（改用真实span元素，修复伪元素报错）
+        function setBubbleTail(bubble) {
+            const tailPos = ['bottom-left', 'bottom-right', 'top-left', 'top-right'];
+            const randomPos = tailPos[Math.floor(Math.random() * tailPos.length)];
+            
+            // 创建真实的尾巴元素（替代::after伪元素）
+            const tail = document.createElement('span');
+            tail.className = 'bubble-tail';
+
+            if (randomPos === 'bottom-left') {
+                tail.style.bottom = '-8px';
+                tail.style.left = '20px';
+                tail.style.borderTop = '8px solid rgba(255, 255, 255, 0.95)';
+            } else if (randomPos === 'bottom-right') {
+                tail.style.bottom = '-8px';
+                tail.style.right = '20px';
+                tail.style.borderTop = '8px solid rgba(255, 255, 255, 0.95)';
+            } else if (randomPos === 'top-left') {
+                tail.style.top = '-8px';
+                tail.style.left = '20px';
+                tail.style.borderBottom = '8px solid rgba(255, 255, 255, 0.95)';
+            } else {
+                tail.style.top = '-8px';
+                tail.style.right = '20px';
+                tail.style.borderBottom = '8px solid rgba(255, 255, 255, 0.95)';
+            }
+            
+            // 将尾巴添加到气泡中
+            bubble.appendChild(tail);
+        }
+
+        // 创建单条祝福气泡
+        function createBlessingBubble(text) {
+            const bubble = document.createElement('div');
+            bubble.className = 'blessing-bubble';
+            
+            // 设置随机位置
+            const pos = getRandomPosition();
+            bubble.style.left = `${pos.x}px`;
+            bubble.style.top = `${pos.y}px`;
+            
+            // 设置气泡内容
+            const textEl = document.createElement('p');
+            textEl.className = 'blessing-text';
+            textEl.innerHTML = text;
+            bubble.appendChild(textEl);
+            
+            // 设置气泡尾巴（修复后逻辑）
+            setBubbleTail(bubble);
+            
+            // 添加到页面
+            container.appendChild(bubble);
+            
+            // 立即触发渐入动画（无延迟）
+            bubble.classList.add('active');
+        }
+
+        // 立即生成第一条祝福，后续每0.8秒生成一条
+        if (index < blessings.length) {
+            createBlessingBubble(blessings[index]);
+            index++;
+        }
+        // 后续每800毫秒生成一条新祝福
+        const blessingTimer = setInterval(() => {
+            if (index < blessings.length) {
+                createBlessingBubble(blessings[index]);
+                index++;
+            } else {
+                clearInterval(blessingTimer);
+            }
+        }, 800);
+    </script>
+</body>
+</html>
